@@ -20,6 +20,7 @@ Full template library for Prompt Master. Read the relevant template when the use
 | [L — Prompt Decompiler](#template-l--prompt-decompiler) | Breaking down, adapting, or splitting existing prompts |
 | [M — Current Claude Task Brief](#template-m--current-claude-task-brief) | Complex, multi-step, or agentic task on current Claude models |
 | [N — OpenAI Task Brief](#template-n--openai-task-brief) | Complex tasks on GPT-6, GPT-6.1 Sol, or explicitly selected GPT-5.6 models |
+| [O — Google Antigravity Task Brief](#template-o--google-antigravity-task-brief) | Scoped implementation or read-only review/audit tasks in Google Antigravity |
 
 ---
 
@@ -481,3 +482,53 @@ Output:
 - Keep API and harness settings in setup notes outside the prompt. Verify supported controls for the exact model, endpoint, and surface.
 
 The task brief and adaptation heuristics are Prompt Master recommendations, not an official OpenAI template or benchmark result.
+
+---
+
+## Template O — Google Antigravity Task Brief
+
+*Antigravity port addition. Use for tasks targeting Google Antigravity (App, IDE, CLI `agy`, or IDE extensions). Include ONLY the sections that fit the task; keep simple requests short and never attach UI/browser checks to backend, CLI, or database work.*
+
+**Variant 1 — Read-Only Review / Audit / Migration Risk Analysis:**
+```text
+Goal:
+[Exact review or risk-analysis objective — what to inspect and decide.]
+
+Scope & Inputs:
+- Inspect: [specific migration files, entity/DbContext models, snapshots, SQL scripts, or @file mentions]
+- Context: [table state, production data volume/constraints, ORM/database engine if known]
+
+Permissions (Strict Read-Only):
+- Read-only analysis ONLY.
+- Do NOT edit source files, generate or modify migrations, or execute state-changing/database commands.
+
+Verification & Risk Checklist:
+- [Domain-specific checks, e.g., schema diff vs snapshot, table locking/rewrite on populated tables, non-nullable columns without safe defaults, backfill/index lock hazards, data truncation/loss, Down() rollback safety]
+
+Output Format:
+- [Structured findings ordered by severity (Critical / High / Medium / Low), concrete evidence per file/operation, and safe remediation options]
+```
+
+**Variant 2 — Scoped Implementation / Refactoring:**
+```text
+Goal:
+[Concrete outcome to deliver.]
+
+Scope & Inputs:
+- Modify only: [exact target files or directories]
+- Reference inputs: [related modules, schemas, or logs]
+- Do NOT touch: [files, configs, migrations, or public contracts that must remain unchanged]
+
+Constraints & Approval Gates:
+- [Language/framework version, dependency rules, style/compatibility boundaries]
+- [Optional for complex multi-step changes only: Write a concise implementation plan for review before editing files.]
+- Stop and ask before destructive terminal commands, database/schema changes, or adding dependencies.
+
+Verification (Done When):
+- [Runnable build, lint, static-analysis, or unit/integration test commands; add /browser viewport checks ONLY for web/UI changes]
+```
+
+**Adaptation rules:**
+- Respect the user's selected reasoning model in Antigravity; never hardcode a model inside the prompt. Mention `Orchestrator` or thinking level (`Low` / `Medium` / `High` / `Extra`) only in an external setup note when task complexity warrants it.
+- Omit planning artifacts (`/plan`, `/grill-me`, implementation plan) on single-pass reviews or small localized edits.
+- Match verification strictly to the task's domain (schema/locking/data checks for migrations; unit/integration tests for backend; `/browser` only for UI).

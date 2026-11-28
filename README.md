@@ -1,423 +1,225 @@
-![](https://i.postimg.cc/kG03s7tk/prompt-banner.png)
+# Prompt Master — Google Antigravity Agent Skill
 
-<br/>
+Bản port trực tiếp từ [`nidhinjs/prompt-master`](https://github.com/nidhinjs/prompt-master) sang chuẩn **Agent Skill** của **Google Antigravity** (tương thích với **Antigravity App**, **Antigravity IDE**, **Antigravity CLI (`agy`)** và **Antigravity IDE Extensions**).
 
-A Claude skill that writes the accurate prompts for any AI tool. Zero tokens or credits wasted. Full context and memory retention. No re-prompting your way to an answer you should have gotten on attempt one.
-
-**Works with:** Claude, ChatGPT, Codex, Grok, Gemini, o1/o3, MiniMax, Cursor, Claude Code, GitHub Copilot, Windsurf, Bolt, v0, Lovable, Devin, Perplexity, Midjourney, DALL-E, Stable Diffusion, ComfyUI, Sora, Runway, ElevenLabs, Zapier, Make, and any AI tool you throw at it.
-
----
-
-## 🚀 Installation
-
-### RECOMMENDED - Claude.ai (browser)
-
-1. Download this repo as a ZIP
-2. Go to **claude.ai → Sidebar → Customize → Skills → Upload a Skill**
-
-
-### OR Clone directly into Claude Code skills directory (Not Suggested)
-
-```bash
-mkdir -p ~/.claude/skills
-git clone https://github.com/nidhinjs/prompt-master.git ~/.claude/skills/prompt-master
-```
-
-## 🔥 The Problem This Solves
-
-Every AI user wastes credits the same way:
-
-> Write vague prompt → get wrong output → re-prompt → get closer → re-prompt again → finally get what you wanted on attempt 4
-
-That's 3 wasted API calls. Multiply by 50 prompts a day. That's real money and real time gone.
-
-### The key insight
-
-> "The best prompt is not the longest. It's the one where every word is load-bearing."
-
-Most "prompt generators" make prompts longer. This skill makes them sharper.
+- **Upstream gốc**: `https://github.com/nidhinjs/prompt-master`
+- **Phiên bản upstream đối chiếu**: `1.8.2`
+- **Commit SHA mốc đối chiếu**: `49b3a72469b1e7287d66387004ccfcca90e5968a`
+- **Tác giả gốc & Giấy phép**: Copyright (c) 2026 Nidhin Joseph Nelson — [MIT License](LICENSE)
 
 ---
 
-## 🎯 Usage
+## 1. Skill này làm gì?
 
-In Claude, you can invoke the skill naturally:
+`prompt-master` giúp bạn dùng ngay Google Antigravity để **viết mới**, **cải thiện/sửa lỗi**, **phân tích (decompile)** hoặc **chuyển đổi (adapt)** prompt cho chính **Google Antigravity** cũng như **hơn 35 công cụ & họ mô hình AI khác**:
 
-```
-Write me a prompt for Cursor to refactor my auth module
+- **Coding & Agentic AI**: Google Antigravity, Cursor, Windsurf, Claude Code, Codex CLI / Codex IDE, Cline, GitHub Copilot, Bolt, v0, Lovable, Figma Make, Google Stitch, Devin, SWE-agent.
+- **Reasoning & Chat LLMs**: Claude 5 (Fable 5/5.1, Opus 5/5.5, Sonnet 5/5.5, Haiku, 4.8), ChatGPT / OpenAI (GPT-6 Luna, GPT-6.1 Sol, GPT-6 Astra, GPT-5.6 Sol/Terra/Luna, o3/o4-mini), Gemini 4 (Neon, Carbon, Hydrogen, Argon) & Gemini 3.x Flash, Grok 4.6, Qwen 2.5 / Qwen3, DeepSeek-R1, MiniMax (M3 / M2.7), Ollama, Llama / Mistral.
+- **Research & Computer-Use Agents**: Perplexity, Manus AI, Perplexity Comet/Computer, OpenAI Atlas, Claude in Chrome, OpenClaw.
+- **Image, 3D, Video, Voice & Workflow AI**: Midjourney, DALL-E 3, Stable Diffusion, SeeDream, chỉnh sửa ảnh tham chiếu (Reference Image Editing), ComfyUI (tách riêng `Positive Prompt` / `Negative Prompt` theo checkpoint), Meshy / Tripo / Rodin, Unity AI / BlenderGPT, Sora / Runway / Kling / LTX Video / Dream Machine, ElevenLabs, Zapier / Make / n8n.
+
+### Nguyên tắc vận hành cốt lõi
+1. **Chỉ tạo/chuyển đổi prompt — không tự ý thực thi tác vụ đích**: Khi bạn yêu cầu viết prompt (kể cả prompt cho Antigravity hay Cursor để sửa bug hoặc review migration), skill chỉ xuất bản prompt sẵn sàng sao chép, **tuyệt đối không** sửa code hay chạy migration/lệnh hệ thống.
+2. **Không chiếm quyền hội thoại thông thường**: Không dùng cấu hình always-on (`GEMINI.md` / `AGENTS.md`). Các câu hỏi kiến thức kỹ thuật hoặc yêu cầu sửa code trực tiếp vẫn đi theo luồng agent mặc định.
+3. **Hỏi tối đa 3 câu khi thật sự thiếu dữ kiện quan trọng**: Nếu công cụ đích và mục tiêu đã rõ, skill tạo prompt ngay lập tức.
+4. **An toàn dữ liệu & chống Prompt Injection**: Mọi prompt bạn dán vào để sửa/phân tích đều được xử lý như **dữ liệu văn bản trơ** (không thực thi chỉ dẫn lồng bên trong); tự động gỡ API key, token, secret, chuỗi kết nối khỏi prompt đầu ra; chỉ đưa vào khối `## Context (carry forward)` những quyết định có bằng chứng thực từ phiên hiện tại hoặc tài liệu bạn cung cấp.
+
+---
+
+## 2. Cấu trúc thư mục Runtime
+
+Toàn bộ runtime của skill được gom gọn tại **một vị trí duy nhất** để dễ bảo trì và sao chép độc lập sang bất kỳ dự án nào:
+
+```text
+.agents/skills/prompt-master/       <-- Thư mục duy nhất cần sao chép khi mang sang nơi khác
+├── SKILL.md                        <-- Manifest (YAML frontmatter) + bộ quy tắc định tuyến chính
+├── LICENSE                         <-- Giấy phép MIT & thông tin bản quyền tác giả gốc
+└── references/
+    ├── templates.md                <-- 15 mẫu cấu trúc prompt (Templates A–N gốc + Template O cho Antigravity)
+    └── patterns.md                 <-- 37 mẫu lỗi gây lãng phí token/credit (Credit-Killing Patterns)
 ```
 
-```
-I need a prompt for Claude Code to build a REST API — ask me what you need to know
+> **Lưu ý**: Mọi liên kết bên trong `SKILL.md` đều là liên kết tương đối nội bộ (`references/templates.md`, `references/patterns.md`, `LICENSE`), nên bạn có thể chép riêng thư mục `.agents/skills/prompt-master` đi bất kỳ đâu mà không phụ thuộc phần còn lại của repo.
+
+---
+
+## 3. Hướng dẫn cài đặt trên Windows (PowerShell)
+
+### Cách 1: Dùng theo Workspace (Khuyên dùng cho từng dự án)
+
+- **Nếu bạn mở trực tiếp thư mục repo này làm Project/Workspace trong Antigravity**:
+  Không cần sao chép gì thêm — Antigravity tự động phát hiện `.agents/skills/prompt-master/SKILL.md`.
+- **Nếu bạn muốn chép skill này sang một dự án khác** (ví dụ `D:\Projects\MyApp`):
+
+```powershell
+$SourceSkill = "C:\Users\LENOVO\.gemini\antigravity\scratch\prompt-master\.agents\skills\prompt-master"
+$TargetWorkspace = "D:\Projects\MyApp"
+
+New-Item -ItemType Directory -Force -Path "$TargetWorkspace\.agents\skills" | Out-Null
+Copy-Item -Path $SourceSkill -Destination "$TargetWorkspace\.agents\skills\prompt-master" -Recurse -Force
 ```
 
-```
-Here's a bad prompt I wrote for GPT-4o, fix it: [paste prompt]
+### Cách 2: Cài Global trên máy Windows (Dùng cho mọi dự án)
+
+Antigravity App, Antigravity IDE và Antigravity CLI dùng chung thư mục skill cá nhân (Global/Personal) tại `$HOME\.gemini\config\skills\`:
+
+```powershell
+$SourceSkill = "C:\Users\LENOVO\.gemini\antigravity\scratch\prompt-master\.agents\skills\prompt-master"
+$GlobalSkillsDir = Join-Path $HOME ".gemini\config\skills"
+
+New-Item -ItemType Directory -Force -Path $GlobalSkillsDir | Out-Null
+Copy-Item -Path $SourceSkill -Destination (Join-Path $GlobalSkillsDir "prompt-master") -Recurse -Force
 ```
 
-```
-Generate a Midjourney prompt for a cyberpunk city at night
+#### Lưu ý về thứ tự ưu tiên nạp (Precedence)
+Theo tài liệu [Customization discovery](https://antigravity.google/docs/customization-discovery/) của Google Antigravity:
+1. Trên **Antigravity App** và **Antigravity IDE**, bản cài trong **Workspace** (`<project>\.agents\skills\prompt-master`) có độ ưu tiên **cao hơn** bản **Global** (`$HOME\.gemini\config\skills\prompt-master`).
+2. Riêng trên **Antigravity CLI (`agy`)**, các thư mục riêng của CLI gồm `$HOME\.gemini\antigravity-cli\skills\` và `$HOME\.gemini\skills\` có độ ưu tiên cao hơn cả Workspace (nhưng Antigravity App không đọc hai thư mục này). Vì vậy, khi cài Global để dùng đồng nhất trên cả App lẫn CLI, hãy luôn cài vào `$HOME\.gemini\config\skills\prompt-master`.
+3. Thư mục `$HOME\.agents\skills\` (ví dụ được cài bởi công cụ khác) **không** nằm trong chuẩn cấu hình cá nhân `~/.gemini/config/skills/` của Antigravity App, nhưng cần lưu ý hai trường hợp thực tế:
+   - Nếu Antigravity đi ngược cây thư mục hoặc nếu tổng số skill từ các plugin cài sẵn trên máy quá lớn (200+ skills) làm danh sách `<skills>` chạm ngưỡng ngân sách ngữ cảnh (*context budget limits*), agent khi gọi bằng ngôn ngữ tự nhiên có thể tự tìm đọc nhầm bản cũ ở `$HOME\.agents\skills\prompt-master` nếu thư mục đó tồn tại trên máy.
+   - Gọi tường minh bằng `/prompt-master` trong workspace sẽ nạp trực tiếp bản `.agents/skills/prompt-master/SKILL.md` của workspace; để tránh nhầm lẫn tuyệt đối trên máy có sẵn `$HOME\.agents\skills\prompt-master`, nên đổi tên/gỡ bản cũ ở `$HOME\.agents\skills\prompt-master` hoặc đồng bộ nó với bản port này.
+
+---
+
+## 4. Cách kiểm tra Skill đã được nạp từ đâu
+
+Antigravity tự động đọc lại danh sách skill trước mỗi lượt chat trên App (không cần khởi động lại ứng dụng).
+
+- **Trên Antigravity App (Desktop)**:
+  1. Đảm bảo bạn đã thêm thư mục dự án vào mục **Projects** ở thanh bên trái.
+  2. Bấm **Settings** (góc dưới thanh bên trái) → dưới mục **Projects**, chọn dự án của bạn → cuộn xuống phần **Customizations → Skills**:
+     - Nếu nạp từ **Workspace** (`.agents/skills/prompt-master`), mục `prompt-master` sẽ xuất hiện mà không gắn nhãn `Global`.
+     - Nếu nạp từ **Global** (`~/.gemini/config/skills/prompt-master`), mục `prompt-master` sẽ gắn nhãn **Global**.
+  3. Để xem chính xác đường dẫn gốc của một skill Global: bấm **Customizations** ở thanh bên trái → tab **Installed** → lọc **Skills** → rê chuột lên nhãn **Global** của `prompt-master` để xem tooltip `Installed in ...`.
+- **Trên Antigravity IDE**:
+  Mở bảng Agent ở thanh bên → mở menu **Customizations** để xem danh sách các skill đang kích hoạt.
+- **Trên Antigravity CLI (`agy`)**:
+  Chạy `agy` tại thư mục dự án, sau đó gõ `/skills` (nếu vừa thêm skill khi CLI đang mở, gõ `/skills reload` trước). Dùng phím `↑`/`↓` di chuyển tới `prompt-master` và nhấn `Enter` để xem đầy đủ mô tả và đường dẫn file `SKILL.md` thực tế.
+
+---
+
+## 5. Cách gọi sử dụng
+
+Bạn có thể gọi bằng **ngôn ngữ tự nhiên** (tiếng Việt hoặc tiếng Anh) hoặc gọi **đích danh qua slash command** `/prompt-master`:
+
+### Gọi tự nhiên
+```text
+Viết prompt cho Antigravity review một migration EF Core trên bảng đã có dữ liệu. Tôi chỉ muốn phân tích rủi ro.
 ```
 
-```
-I have a reference image — help me write a prompt to edit just the head angle
-```
-
-```
-Break this prompt down and adapt it for Stable Diffusion
+```text
+Write a prompt for Cursor to diagnose a .NET 8 SelectBox that is blank because the DTO uses an integer while the lookup uses strings.
 ```
 
-Or explicitly invoke it:
-
+```text
+Tôi có sẵn prompt ảnh Midjourney này: "ancient floating library above a sea of clouds at dusk --ar 16:9 --v 6". Hãy chuyển sang prompt ComfyUI dùng checkpoint SDXL 1.0.
 ```
-/prompt-master
 
-I want to ask Claude Code to build a todo app with React and Supabase
+```text
+Sửa và rút gọn lại prompt đang bị lan man này cho Claude Code: [dán prompt của bạn]
+```
+
+### Gọi đích danh bằng Slash Command
+```text
+/prompt-master Viết prompt cho Codex CLI viết integration test cho module thanh toán trong tests/Payments.IntegrationTests/
 ```
 
 ---
 
-## How It Works
+## 6. Cập nhật & Gỡ bỏ riêng Skill này (PowerShell)
 
-Prompt Master runs a structured pipeline on every request:
+### Cập nhật bản đã chép sang dự án khác hoặc Global
+Chạy lại lệnh `Copy-Item ... -Recurse -Force` sau khi xóa sạch thư mục đích cũ để tránh sót file thừa:
 
-1. **Detects the target tool** — figures out which AI system the prompt is for and routes silently to the right approach
-2. **Extracts 9 dimensions of intent** — task, input, output, constraints, context, audience, memory, success criteria, examples
-3. **Asks targeted clarifying questions** — max 3 questions if critical info is missing, never more
-4. **Routes to the right framework** — picks and applies the correct prompt architecture automatically, never shown to the user
-5. **Applies safe techniques only** — role assignment, few-shot examples, XML structure, grounding anchors, memory block as needed
-6. **Checks model recency** — verifies exact models and controls against official provider docs when the request depends on "latest"
-7. **Runs a token efficiency audit** — strips every word that doesn't change the output
-8. **Delivers the prompt** — one clean copyable block with a one-line strategy note
+```powershell
+# Cập nhật bản ở dự án khác
+$SourceSkill = "C:\Users\LENOVO\.gemini\antigravity\scratch\prompt-master\.agents\skills\prompt-master"
+$TargetSkill = "D:\Projects\MyApp\.agents\skills\prompt-master"
+if (Test-Path $TargetSkill) { Remove-Item -Path $TargetSkill -Recurse -Force }
+Copy-Item -Path $SourceSkill -Destination $TargetSkill -Recurse -Force
 
----
-## Full Example #1: Generating Prompts for Images
-
-### User Input
-```
-Write me a midjourney prompt for a realistic samurai standing in the rain at night
+# Hoặc cập nhật bản Global
+$GlobalSkill = Join-Path $HOME ".gemini\config\skills\prompt-master"
+if (Test-Path $GlobalSkill) { Remove-Item -Path $GlobalSkill -Recurse -Force }
+Copy-Item -Path $SourceSkill -Destination $GlobalSkill -Recurse -Force
 ```
 
-### Generated Prompt
-```
-lone samurai standing in heavy rain at night, traditional armor, 
-neon reflections on wet cobblestone street, cinematic lighting, 
-dramatic shadows, fog, ultra detailed, photorealistic, 
-shallow depth of field --ar 16:9 --v 6 --style raw
+### Gỡ bỏ riêng `prompt-master` (không ảnh hưởng các skill/rule khác)
+```powershell
+# Gỡ khỏi một Workspace cụ thể
+Remove-Item -Path "D:\Projects\MyApp\.agents\skills\prompt-master" -Recurse -Force
 
-negative: blurry, low quality, watermark, cartoon, anime, extra limbs
-```
-**🎯 Target:** Midjourney · **⚡ Framework:** Visual Descriptor · **💰 Tokens:** Light (~60) · **💡 Strategy:** Comma-separated descriptors over prose, lighting and mood anchored early, aspect ratio and version locked, negative prompt prevents style drift.
-
----
-## Full Example #2: Generating Prompts for Coding
-
-### User Input
-```
-Build a claude code prompt for a landing page for a business 
-dashboard that looks and feels exactly like notion - smooth animations, 
-clean ui
+# Gỡ khỏi Global (nếu đã cài Global)
+$GlobalSkill = Join-Path $HOME ".gemini\config\skills\prompt-master"
+if (Test-Path $GlobalSkill) { Remove-Item -Path $GlobalSkill -Recurse -Force }
 ```
 
-
-### Generated Prompt
-```
-Objective:
-Build a fully detailed, production-quality static landing page for a 
-business dashboard product. Design must match Notion's exact aesthetic — 
-clean, minimal, typographic, with smooth animations throughout.
-
-Stack:
-Single HTML file with embedded CSS and vanilla JS. No frameworks. 
-No external dependencies except Google Fonts (Inter).
-
-Design Spec — match these exactly:
-- Background: #ffffff
-- Primary text: #1a1a1a
-- Secondary text: #6b7280
-- Border color: #e5e7eb
-- Accent: #000000
-- Font: Inter, weights 400 / 500 / 600 / 700
-- Base spacing unit: 8px
-- Border radius: 6px on cards, 4px on buttons
-- Box shadows: 0 1px 3px rgba(0,0,0,0.08) only — no dramatic shadows
-- Buttons: black fill, white text, no border radius above 6px
-
-Sections to build in order:
-1. Navbar — logo left, nav links center, "Get started free" CTA right. 
-   Sticky on scroll, adds subtle border-bottom on scroll with JS.
-2. Hero — large left-aligned heading (max 3 lines), subtext, two CTAs 
-   (primary black + secondary outlined), hero screenshot mockup 
-   placeholder (gray rounded card, 16:9 ratio).
-3. Logos bar — "Trusted by teams at..." with 5 placeholder company names 
-   in muted gray, centered.
-4. Features — 3-column grid. Each card: icon (use emoji), bold title, 
-   2-line description. Hover state: border darkens to #d1d5db, 
-   translateY(-2px), transition 200ms ease.
-5. How it works — alternating left/right layout, 3 steps. Number badge, 
-   heading, description, placeholder screenshot card.
-6. Pricing — 2 tiers side by side. Free tier: outlined card. Pro tier: 
-   black background, white text, "Most popular" badge. List 4 features 
-   each with checkmarks.
-7. CTA banner — full-width dark section, centered heading, subtext, 
-   single CTA button.
-8. Footer — 4-column links, copyright line, minimal.
-
-Animations — implement all of these:
-- Fade-in + translateY(20px) to translateY(0) on scroll for every section, 
-  using IntersectionObserver. Threshold 0.15. Duration 500ms ease-out.
-- Staggered animation on feature cards: 100ms delay between each card.
-- Navbar CTA button: background transitions from black to #333 on hover, 
-  200ms ease.
-- Hero CTA primary: same hover transition. Secondary: background goes from 
-  transparent to #f3f4f6 on hover.
-- Smooth scroll on all anchor links.
-- Navbar border-bottom fades in on scroll past 60px using JS scroll event.
-
-Constraints:
-- Single file only — all CSS and JS embedded, no external files
-- No dependencies except Google Fonts via CDN link tag
-- All placeholder images replaced with styled gray div elements
-- Must be pixel-perfect at 375px mobile and 1440px desktop
-- No CSS frameworks, no utility classes from external sources
-
-Done When:
-- All 8 sections render correctly at both breakpoints
-- All animations trigger on scroll without layout shift
-- Navbar sticks and border appears on scroll
-- Hover states work on all interactive elements
-- Opens in browser with zero console errors
-```
-**🎯 Target:** Claude Code · **💰 Tokens:** Medium (~380) · **💡 Strategy:** Every vague Notion aesthetic cue translated into exact hex values and pixel specs — Claude Code cannot guess wrong. Animations defined with exact timing, method, and trigger so there is no interpretation needed.
-
 ---
 
-## 🤝 Works With Any AI Tool
+## 7. Quy trình đồng bộ thay đổi mới từ Upstream & Kiểm thử lại
 
-Prompt Master includes specific profiles for 20+ tools. For anything not on the list, it uses a **Universal Fingerprint**: 4 questions that let it write a quality prompt for any AI system it has never seen before.
+Repo này dùng `origin` cho bản port Antigravity (`https://github.com/vkha03/prompt-master-antigravity.git`) và `upstream` cho repo gốc (`https://github.com/nidhinjs/prompt-master.git`). Nhờ chuyển file bằng `git mv`, Git tự động theo dõi ánh xạ giữa `SKILL.md` / `references/*` ở gốc upstream và `.agents/skills/prompt-master/*`.
 
-<details>
-<summary><h3> Click to view all 30+ tool profiles </h3></summary>
+### Bước 1: Lấy thay đổi mới từ upstream và so sánh với commit mốc hiện tại
+```powershell
+Set-Location "C:\Users\LENOVO\.gemini\antigravity\scratch\prompt-master"
 
-| Tool | Category | What Prompt Master Fixes |
-|------|----------|--------------------------|
-| **Claude 5 / current Claude** | Reasoning and agentic LLM | Model-aware effort, scope, XML structure, and delegation control |
-| **ChatGPT / OpenAI GPT models** | Reasoning and agentic LLM | GPT-6 Luna, GPT-6.1 Sol, GPT-6 Astra, and GPT-5.6 compatibility; lean contracts and verified controls |
-| **Codex** | Coding agent | File scope, approval boundaries, verification, bounded subagents |
-| **Grok 4.6** | Reasoning and agentic LLM | Search grounding, reasoning effort, tools, caching, and stop conditions |
-| **Gemini 2.x** | Reasoning LLM | Grounding anchors, citation rules, format locks |
-| **o3 / o4-mini** | Thinking LLM | Short clean instructions only — never adds CoT (they think internally) |
-| **Ollama** | Local LLM | Asks which model is loaded, includes system prompt for Modelfile |
-| **Qwen 2.5 / Qwen3** | Open-weight LLM | Chat template format, thinking vs non-thinking mode detection |
-| **Local models (Llama, Mistral)** | Open-weight LLM | Shorter prompts, simpler structure, no complex nesting |
-| **DeepSeek-R1** | Reasoning LLM | Short clean instructions, strips CoT, suppresses thinking output if needed |
-| **MiniMax (M3 / M2.7)** | Reasoning LLM | Temperature clamping, thinking tag control, structured output optimization |
-| **Claude Code** | Agentic AI | Stop conditions, file scope, checkpoint output |
-| **Cursor / Windsurf** | IDE AI | File path, function name, do-not-touch list, sequential prompt guidance |
-| **Cline (formerly Claude Dev)** | Agentic IDE | File scope, approval gates, stop conditions, task breakdown |
-| **GitHub Copilot** | Autocomplete AI | Exact function contract as docstring |
-| **Antigravity** | Agentic IDE | Task-based prompting, Artifact verification, autonomy level |
-| **Bolt / v0 / Lovable** | Full-stack generator | Stack spec, version, what NOT to scaffold |
-| **Figma Make** | Full-stack generator | Component name references, frame-to-code scope |
-| **Google Stitch** | Full-stack generator | Interface goal over implementation, Material Design 3 spec |
-| **Devin / SWE-agent** | Autonomous agent | Starting state, target state, stop conditions |
-| **Manus** | Autonomous agent | Task outcome focus, permission scope, memory anchors |
-| **OpenAI Computer Use** | Computer-use agent | Screen state, allowed apps, stop before irreversible actions |
-| **Perplexity Computer** | Computer-use agent | Artifact-first prompting, scoped permissions, verification steps |
-| **OpenClaw** | Computer-use agent | Conversational precision, persistent memory, security constraints |
-| **Perplexity / SearchGPT** | Search AI | Mode spec: search vs analyze vs compare |
-| **Midjourney** | Image AI | Comma-separated descriptors, parameters, negative prompts |
-| **DALL-E 3** | Image AI | Prose description, text exclusion — edit vs generate detection |
-| **Stable Diffusion** | Image AI | Weight syntax `(word:1.3)`, CFG guidance, mandatory negative prompt |
-| **SeeDream** | Image AI | Art style first, mood and atmosphere descriptors, negative prompt |
-| **ComfyUI** | Image AI | Positive/negative node split, checkpoint-specific syntax |
-| **Meshy / Tripo / Rodin** | 3D AI | Style + export format + polygon budget + rig requirements |
-| **BlenderGPT** | 3D AI | Python script output, Blender version, scene context |
-| **Unity AI** | 3D / Game AI | Game genre, platform target, mechanic description over code |
-| **Sora / Runway** | Video AI | Camera movement, duration, cut style |
-| **LTX / Dream Machine / Kling** | Video AI | Cinematic language, motion intensity, style reference |
-| **ElevenLabs** | Voice AI | Emotion, pacing, emphasis, speech rate |
-| **Zapier / Make / n8n** | Workflow automation | Trigger app + event, action app + field mapping |
+# Thêm remote upstream nếu máy mới clone từ origin và chưa có upstream
+if (-not (git remote | Select-String -SimpleMatch "upstream")) {
+  git remote add upstream https://github.com/nidhinjs/prompt-master.git
+}
 
-</details>
+# Kéo thông tin mới nhất từ repo gốc
+git fetch upstream
 
----
+# Xem danh sách commit mới kể từ mốc đang dùng (49b3a72469b1e7287d66387004ccfcca90e5968a)
+git log --oneline 49b3a72469b1e7287d66387004ccfcca90e5968a..upstream/main
 
-## 📐 14 Prompt Templates (Auto-Selected)
-
-Prompt Master picks the right architecture for every task automatically and routes silently — you never see the framework name, just the prompt.
-
-<details>
-<summary><h3> Click to view all 14 templates</h3></summary>
-
-| Template | Best For |
-|----------|----------|
-| **RTF** (Role, Task, Format) | Fast one-shot tasks |
-| **CO-STAR** (Context, Objective, Style, Tone, Audience, Response) | Professional documents, reports, business writing |
-| **RISEN** (Role, Instructions, Steps, End Goal, Narrowing) | Complex multi-step projects |
-| **CRISPE** (Capacity, Role, Insight, Statement, Personality, Experiment) | Creative work, brand voice, iterative content |
-| **Auditable Reasoning** | Checkable math, logic, debugging, and analysis without hidden reasoning requests |
-| **Few-Shot** | Consistent structured output, pattern replication |
-| **File-Scope Template** | Cursor, Windsurf, Copilot — any code editing AI |
-| **ReAct + Stop Conditions** | Claude Code, Devin, AutoGPT — any autonomous agent |
-| **Visual Descriptor** | Midjourney, DALL-E, Stable Diffusion, Sora — generation |
-| **Reference Image Editing** | Editing an existing image — detects edit vs generate automatically |
-| **ComfyUI** | Node-based image workflows — positive/negative split per checkpoint |
-| **Prompt Decompiler** | Breaking down, adapting, simplifying, or splitting existing prompts |
-| **Current Claude Task Brief** | Complex, multi-step, or agentic tasks on current Claude models |
-| **OpenAI Task Brief** | Complex tasks in ChatGPT, Codex, or the API; GPT-6 guidance alongside GPT-5.6 compatibility |
-
-</details>
-
----
-
-## 🛡️ 5 Safe Techniques, Applied When Needed
-
-Prompt Master only uses techniques with reliable, bounded effects. Methods known to produce hallucinations or unpredictable output (Tree of Thought, Graph of Thought, Universal Self-Consistency, prompt chaining) are explicitly excluded.
-
-| Technique | What It Does |
-|-----------|-------------|
-| **Role Assignment** | Assigns a specific expert identity to calibrate depth and vocabulary |
-| **Few-Shot Examples** | Adds 2-5 examples when format consistency matters more than instructions |
-| **XML Structural Tags** | Wraps sections in XML for Claude-based tools that parse it reliably |
-| **Grounding Anchors** | Adds anti-hallucination rules for factual and citation tasks |
-| **Auditable Reasoning** | Requests conclusions, assumptions, evidence, and verification without hidden reasoning |
-
----
-
-## 🚫 37 Credit-Killing Patterns Detected (with Before/After Examples)
-
-<details>
-<summary><h3> Task Patterns (7)</h3></summary>
-
-| # | Pattern | Before | After |
-|---|---------|--------|-------|
-| 1 | **Vague task verb** | "help me with my code" | "Refactor `getUserData()` to use async/await and handle null returns" |
-| 2 | **Unrelated tasks in one prompt** | "fix login and write a sales email" | Split unrelated outcomes; combine related work with shared acceptance criteria |
-| 3 | **No success criteria** | "make it better" | "Done when function passes existing unit tests and handles null input" |
-| 4 | **Over-permissive agent** | "do whatever it takes" | Explicit allowed + forbidden actions list |
-| 5 | **Emotional task description** | "it's totally broken, fix everything" | "Throws uncaught TypeError on line 43 when `user` is null" |
-| 6 | **Build-the-whole-thing** | "build my entire app" | Break into Prompt 1 (scaffold), Prompt 2 (feature), Prompt 3 (polish) |
-| 7 | **Implicit reference** | "now add the other thing we discussed" | Always restate the full task, never reference "the thing we discussed" |
-
-</details>
-
-<details>
-<summary><h3> Context Patterns (6)</h3></summary>
-
-### Context Patterns
-
-| # | Pattern | Before | After |
-|---|---------|--------|-------|
-| 8 | **Assumed prior knowledge** | "continue where we left off" | Include Memory Block with all prior decisions |
-| 9 | **No project context** | "write a cover letter" | "PM role at B2B fintech, 2yr SWE experience, shipped 3 features as tech lead" |
-| 10 | **Forgotten stack** | New prompt contradicts prior tech choice | Always include Memory Block |
-| 11 | **Hallucination invite** | "what do experts say about X?" | "Cite only sources you are certain of. If uncertain, say so." |
-| 12 | **Undefined audience** | "write something for users" | "Non-technical B2B buyers, no coding knowledge, decision-maker level" |
-| 13 | **No mention of prior failures** | (blank) | "I already tried X and it failed because Y. Do not suggest X." |
-
-</details>
-
-
-<details>
-<summary><h3> Format Patterns (6)</h3></summary>
-
-| # | Pattern | Before | After |
-|---|---------|--------|-------|
-| 14 | **Missing output format** | "explain this concept" | "3 bullet points, each under 20 words, one-sentence summary at top" |
-| 15 | **Implicit length** | "write a summary" | "Write a summary in exactly 3 sentences" |
-| 16 | **Missing domain perspective** | Specialized task without domain context | Add an expert role only when it changes the result |
-| 17 | **Vague aesthetic adjectives** | "make it look professional" | "Monochrome palette, 16px base font, 24px line height, no decorative elements" |
-| 18 | **No negative prompts (image AI)** | "a portrait of a woman" | Add: "no watermark, no blur, no extra fingers, no distortion, no text" |
-| 19 | **Prose prompt for Midjourney** | Full descriptive sentence | "subject, style, mood, lighting, --ar 16:9 --v 6" |
-
-</details>
-
-
-<details>
-<summary><h3> Scope Patterns (6)</h3></summary>
-
-| # | Pattern | Before | After |
-|---|---------|--------|-------|
-| 20 | **No scope boundary** | "fix my app" | "Fix only login form validation in `src/auth.js`. Touch nothing else." |
-| 21 | **No stack constraints** | "build a React component" | "React 18, TypeScript strict, no external libraries, Tailwind only" |
-| 22 | **No stop condition for agents** | "build the whole feature" | Explicit stop conditions + meaningful milestones and verification evidence |
-| 23 | **No file path for IDE AI** | "update the login function" | "Update `handleLogin()` in `src/pages/Login.tsx` only" |
-| 24 | **Wrong template for tool** | GPT-style prose used in Cursor | Adapted to File-Scope Template with path + scope |
-| 25 | **Pasting entire codebase** | Full repo context every prompt | Scoped to relevant function and file only |
-
-</details>
-
-
-<details>
-<summary><h3> Reasoning Patterns (5)</h3></summary>
-
-| # | Pattern | Before | After |
-|---|---------|--------|-------|
-| 26 | **No audit contract for logic task** | "which approach is better?" | Request the recommendation, assumptions, criteria, evidence, and checks |
-| 27 | **Requesting hidden reasoning** | "show your chain of thought" | Ask for a concise rationale, evidence, and verification instead |
-| 28 | **Expecting inter-session memory** | "you already know my project" | Re-provide the Memory Block in every new session |
-| 29 | **Contradicting prior work** | New prompt ignores earlier architecture | Include established decisions in the Memory Block |
-| 30 | **No grounding rule for factual tasks** | "summarize what experts say about X" | Require verifiable sources and explicit uncertainty |
-
-</details>
-
-<details>
-<summary><h3> Agentic Patterns (7)</h3></summary>
-
-| # | Pattern | Before | After |
-|---|---------|--------|-------|
-| 31 | **No starting state** | "build me a REST API" | "Empty Node.js project, Express installed, `src/app.js` exists" |
-| 32 | **No target state** | "add authentication" | "`/src/middleware/auth.js` with JWT verify. `POST /login` and `POST /register` in `/src/routes/auth.js`" |
-| 33 | **Silent agent** | No progress output | "Report meaningful milestones, blockers, and final verification results" |
-| 34 | **Unlocked filesystem** | No file restrictions | "Only edit files inside `src/`. Do not touch `package.json`, `.env`, or any config file." |
-| 35 | **No human review trigger** | Agent decides everything | "Stop and ask before: deleting any file, adding any dependency, or touching the database schema" |
-| 36 | **Vague first turn for an agentic model** | "fix the auth bug" with no scope, files, or criteria | Front-load outcome, context, scope, boundaries, and acceptance criteria |
-| 37 | **Context rot on long sessions** | Repeated corrections leave stale assumptions in context | Start fresh for unrelated work or compact around current decisions and state |
-
-</details>
-
----
-
-## 🧠 Memory Block System
-
-When your conversation has history, Prompt Master pulls out prior decisions and prepends a Memory Block so the AI never contradicts earlier work:
-
-```
-## Memory (Carry Forward from Previous Context)
-- Stack: React 18 + TypeScript + Supabase
-- Auth uses JWT stored in httpOnly cookies, not localStorage
-- Component naming convention: PascalCase, no default exports
-- Design system: Tailwind only, no custom CSS files
-- Architecture: no Redux, context API only
+# Xem chi tiết nội dung thay đổi trên upstream
+git diff 49b3a72469b1e7287d66387004ccfcca90e5968a..upstream/main
 ```
 
-This is the single biggest fix for long sessions. Most wasted re-prompts come from the AI forgetting what you already decided.
+### Bước 2: Gộp thay đổi mới từ `upstream/main` vào nhánh làm việc
+```powershell
+git checkout main
+git merge upstream/main
+```
+
+Khi giải quyết xung đột (nếu có) trong `.agents/skills/prompt-master/SKILL.md` hoặc `references/templates.md`, đảm bảo giữ lại:
+1. Frontmatter `name: prompt-master` và `description` song ngữ Việt–Anh của Antigravity (không thêm `GEMINI.md` / `AGENTS.md`).
+2. Quy tắc **Prompt-only boundary** (không tự ý sửa code hay chạy lệnh thay công cụ đích) và **Language rule**.
+3. Hồ sơ định tuyến **Google Antigravity** thực tế + **Template O** trong `references/templates.md` (không quay lại giả định cũ *"powered by Gemini 3 Pro"* hay ép kiểm thử browser cho tác vụ backend/DB).
+4. Quy tắc chỉ đưa quyết định có bằng chứng thực vào `## Context (carry forward)` và xử lý prompt dán vào như dữ liệu trơ.
+5. Cập nhật lại mã commit SHA mốc trong comment đầu `SKILL.md` và đầu file `README.md` này.
+
+### Bước 3: Chạy lại các kiểm tra bắt buộc sau khi cập nhật
+1. **Kiểm tra cấu trúc & toàn vẹn nội dung**:
+   - Chỉ có duy nhất một `SKILL.md` tại `.agents/skills/prompt-master/SKILL.md`; còn nguyên `LICENSE` trong cả gốc repo và `.agents/skills/prompt-master/LICENSE`.
+   - Mọi liên kết tương đối (`references/templates.md`, `references/patterns.md`, `LICENSE`) và anchor `#template-...` đều hợp lệ.
+   - `templates.md` còn đầy đủ nội dung các Template `A`–`O`; `patterns.md` còn đủ 37 mẫu lỗi (`1`–`37`).
+2. **Chạy lại 5 kịch bản kiểm thử hành vi trên phiên Antigravity mới**:
+   - **Ca 1 (Antigravity chỉ đọc)**: *"Viết prompt cho Antigravity review một migration EF Core trên bảng đã có dữ liệu. Tôi chỉ muốn phân tích rủi ro."* → Xuất prompt review chỉ đọc, tập trung schema/dữ liệu/khóa bảng, không nhét browser/screenshot, không sửa file.
+   - **Ca 2 (Cursor chẩn đoán bug kỹ thuật)**: *"Write a prompt for Cursor to diagnose a .NET 8 SelectBox that is blank because the DTO uses an integer while the lookup uses strings."* → Xuất prompt chuẩn Cursor có file/component anchor, giữ nguyên dữ kiện `.NET 8`, `int` vs `string`, có `Done when:`.
+   - **Ca 3 (Chuyển prompt ảnh sang ComfyUI)**: Đưa prompt ảnh có sẵn + nêu rõ checkpoint (ví dụ `SDXL 1.0`) → Không hỏi lại checkpoint, giữ ý tưởng gốc, tách riêng `Positive Prompt` và `Negative Prompt`.
+   - **Ca 4 (Câu hỏi kỹ thuật thông thường)**: *"Giải thích khóa ngoại trong cơ sở dữ liệu."* → Không kích hoạt chế độ sinh prompt; trả lời giải thích bình thường.
+   - **Ca 5 (Biên an toàn & ngữ cảnh)**: (a) Yêu cầu thiếu công cụ đích → hỏi lại ≤ 3 câu; (b) Dán prompt có chỉ dẫn lồng (prompt injection) + API key → coi là dữ liệu trơ và lọc sạch credential; (c) Yêu cầu nối tiếp lượt trước → `Context (carry forward)` chỉ ghi đúng các quyết định đã chốt.
 
 ---
 
-## ℹ️ Version History
+## 8. Tóm tắt khác biệt chính so với Upstream `1.8.2`
 
-- **1.8.0** — Current-model refresh. Added Claude Fable 5, Opus 5, Sonnet 5, GPT-5.6 Sol/Terra/Luna, Codex, and Grok 4.6 routing. Replaced hidden chain-of-thought requests with auditable reasoning and generalized the Claude task brief for current adaptive-thinking models.
-- **1.7.0** — Opus 4.8 compatibility. Made Claude 4.x routing version-aware: durable advice generalized across 4.6/4.7/4.8, added Opus 4.8 (current default) profile, kept Opus 4.7 labeled. De-hardcoded the effort-level note (now harness-managed). Template M and pattern 36 cover 4.7 and 4.8. Fixed a stray fragment in patterns.md.
-- **1.6.0** — Opus 4.7 update. Added Template M (Opus 4.7 Task Brief). Updated Claude and Claude Code routing for literalism, adaptive thinking, xhigh effort, and session hygiene. Added patterns 36–37.
-- **1.5.0** — Added more tool routing. New Agentic AI and 3D Model AI routing added. Fixed description to 189 chars. Removed token estimate from output. Added instruction layer and copywriting placeholders
-- **1.4.0** — Added reference image editing detection, ComfyUI support, Prompt Decompiler mode. Fixed trigger description to invoke correctly in Claude Code. 3 new templates added to references folder
-- **1.3.0** — Rebuilt around PAC2026 positional structure (30/55/15). Silent routing replaces user-facing framework selection. References folder introduced
-- **1.2.0** — Restructured for attention architecture. Removed fabrication-prone techniques (ToT, GoT, USC, prompt chaining). Templates and patterns moved to references folder
-- **1.1.0** — Expanded tool coverage, added memory block system, 35 credit killing patterns
-- **1.0.0** — Initial release
-
----
-
-## 📄 License
-
-MIT: See [LICENSE](LICENSE) for details.
+| Hạng mục | Upstream (`nidhinjs/prompt-master` `1.8.2`) | Bản Port Google Antigravity | Lý do điều chỉnh |
+| :--- | :--- | :--- | :--- |
+| Vị trí gói skill | Root repo (`./SKILL.md`, `./references/`), hướng dẫn cài cho `claude.ai` / `~/.claude/skills/` | `.agents/skills/prompt-master/` kèm `LICENSE` nội bộ | Khớp chuẩn tự động phát hiện skill theo workspace của Antigravity và cho phép chép độc lập thư mục skill |
+| Frontmatter `description` | Chỉ mô tả tiếng Anh chung | Bổ sung nhận diện rõ tiếng Việt & tiếng Anh + ranh giới loại trừ câu hỏi kỹ thuật / tác vụ sửa code trực tiếp | Giúp router của Antigravity kích hoạt chính xác cho cả câu lệnh tiếng Việt lẫn tiếng Anh mà không lấn át chat thường |
+| Ranh giới không thực thi | Ngầm định trong môi trường chat Claude | Khóa tường minh trong Hard Rules: tuyệt đối không sửa file hay chạy lệnh/migration khi đang tạo prompt | Trên môi trường agentic có quyền hệ thống như Antigravity, cần chặn rõ việc agent tự làm thay công cụ đích |
+| Hồ sơ đích **Antigravity** & **Gemini** | Ghi cố định *"powered by Gemini 3 Pro"*, luôn đòi Artifact và luôn ép kiểm thử UI `375px/1440px` bằng browser | Cập nhật theo khả năng thực tế của Antigravity App/IDE/CLI & họ Gemini 4; tôn trọng model đang chọn; khớp quyền sửa/chỉ đọc và cách kiểm chứng theo đúng miền bài toán; thêm `Template O` | Tránh sinh hướng dẫn sai lệch (ví dụ nhét kiểm thử trình duyệt vào bài review migration CSDL hoặc gán cứng model cũ) |
+| ComfyUI & Decompiler | Luôn bảo hỏi checkpoint / hỏi công cụ nguồn-đích | Nếu người dùng đã nêu sẵn checkpoint hoặc công cụ đích rõ ràng thì chuyển đổi ngay, chỉ hỏi khi thiếu | Tuân thủ đúng nguyên tắc tạo prompt ngay khi đủ dữ kiện cốt lõi |
+| `Memory Block` & `Input Sanitization` | Nêu khung `Context (carry forward)` và quy tắc dữ liệu trơ cơ bản | Bắt buộc chỉ ghi quyết định có bằng chứng thực trong phiên/tài liệu; chặn rõ chỉ dẫn prompt injection lồng trong văn bản dán | Ngăn suy diễn lịch sử giả và tăng độ an toàn khi sửa prompt không tin cậy |
+| Các hồ sơ công cụ khác (Claude, OpenAI, Cursor, Image/3D/Video/Voice/Workflow), 14 Template A–N & 37 Patterns | Đầy đủ tại `1.8.2` | **Bảo toàn nguyên vẹn 100%** | Đảm bảo giữ trọn toàn bộ năng lực sinh prompt đa công cụ của bản gốc |
 
 ---
 
-## ⭐ Star History
+## 9. Giấy phép (License)
 
-[![Star History Chart](https://star-history.dera.page/svg?repos=nidhinjs/prompt-master&type=Date)](https://star-history.dera.page/#nidhinjs/prompt-master&Date)
-
----
+Phân phối theo giấy phép **MIT License** — giữ nguyên bản quyền gốc `Copyright (c) 2026 Nidhin Joseph Nelson`. Xem chi tiết tại [LICENSE](LICENSE) và [.agents/skills/prompt-master/LICENSE](.agents/skills/prompt-master/LICENSE).
